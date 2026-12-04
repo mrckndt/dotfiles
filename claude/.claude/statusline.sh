@@ -30,5 +30,45 @@ HIT=$(awk -v r="$CACHE_R" -v w="$CACHE_W" -v i="$CACHE_IN" 'BEGIN{
 }')
 VIM_FMT=""
 [ "$VIM" != "-" ] && [ "$VIM" != "NORMAL" ] && VIM_FMT="${BOLD}-- ${VIM} --${RESET} | "
-printf '%b\n' "${VIM_FMT}${FG}${MODEL}${RESET} | ${FG}${EFFORT}${RESET} | ctx: $(fmt_tokens "$TOK_IN") / $(fmt_tokens "$CTX_SIZE") (${PCT}%) | tok: $(fmt_tokens "$TOK_IN") in / $(fmt_tokens "$TOK_OUT") out | hit: ${FG}${HIT}${RESET} | ${FG}$(printf '$%.2f' "$COST")${RESET}"
+LEFT="${VIM_FMT}${FG}${MODEL}${RESET} | ${FG}${EFFORT}${RESET} | ctx: $(fmt_tokens "$TOK_IN") / $(fmt_tokens "$CTX_SIZE") (${PCT}%) | tok: $(fmt_tokens "$TOK_IN") in / $(fmt_tokens "$TOK_OUT") out | hit: ${FG}${HIT}${RESET} | ${FG}$(printf '$%.2f' "$COST")${RESET}"
+
+# Current dir, abbreviated like zsh's %(4~|.../%2~|%~), plus git branch
+CWD=$(echo "$input" | jq -r '.workspace.current_dir // .cwd // empty')
+RIGHT=""
+if [ -n "$CWD" ]; then
+  P="$CWD"
+  case "$P" in
+    "$HOME") P="~" ;;
+    "$HOME"/*) P="~/${P#"$HOME"/}" ;;
+  esac
+  # Count components (a leading "~" counts as one, a leading "/" does not)
+  STRIPPED="${P#/}"
+  IFS=/ read -ra PARTS <<< "$STRIPPED"
+  N=${#PARTS[@]}
+  if [ "$N" -ge 4 ]; then
+    P=".../${PARTS[$((N-2))]}/${PARTS[$((N-1))]}"
+  fi
+  BRANCH=$(git -C "$CWD" branch --show-current 2>/dev/null)
+  [ -z "$BRANCH" ] && BRANCH=$(git -C "$CWD" rev-parse --short HEAD 2>/dev/null)
+  RIGHT="${P}"
+  [ -n "$BRANCH" ] && RIGHT="${RIGHT} (${BRANCH})"
+fi
+
+# Right-align if the terminal width is known, otherwise append after a separator
+COLS=$({ stty size </dev/tty | awk '{print $2}'; } 2>/dev/null)
+if [ -n "$RIGHT" ]; then
+  if [ -n "$COLS" ] && [ "$COLS" -gt 0 ]; then
+    LEFT_LEN=$(printf '%b' "$LEFT" | sed $'s/\033\\[[0-9;]*m//g' | wc -m | tr -d ' ')
+    PAD=$(( COLS - LEFT_LEN - ${#RIGHT} - 2 ))
+    if [ "$PAD" -ge 1 ]; then
+      printf '%b%*s%s\n' "$LEFT" "$PAD" "" "$RIGHT"
+    else
+      printf '%b | %s\n' "$LEFT" "$RIGHT"
+    fi
+  else
+    printf '%b | %s\n' "$LEFT" "$RIGHT"
+  fi
+else
+  printf '%b\n' "$LEFT"
+fi
 
