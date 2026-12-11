@@ -18,6 +18,6 @@
   or inference, flagged.
 - When making technical decisions, do not give much weight to development cost. Instead, prefer quality, simplicity,
   robustness, scalability, and long term maintainability.
-- No em dashes; use hyphens, commas, periods, semicolons, colons or parentheses.
+- Never use em dashes; use plain dash "-" instead.
 - Citations: for code, use `functionName:path/file.ext` (or symbol/type name), not `path:line`. For prose, configs,
   and data, `path/file.ext:line` is fine.
