@@ -24,17 +24,20 @@
       "Bash(git status:*)"
     ]
   },
-  "model": "sonnet",
+  "model": "opus",
   "statusLine": {
     "type": "command",
     "command": "~/.claude/statusline.sh",
     "hideVimModeIndicator": true
   },
+  "enabledPlugins": {
+    "skills@mrckndt-skills": true
+  },
   "extraKnownMarketplaces": {
-    "compound-engineering-plugin": {
+    "mrckndt-skills": {
       "source": {
         "source": "github",
-        "repo": "EveryInc/compound-engineering-plugin"
+        "repo": "mrckndt/skills"
       }
     }
   },
