@@ -1,13 +1,11 @@
 #!/bin/bash
 input=$(cat)
-IFS=$'\t' read -r MODEL EFFORT VIM COST CTX_SIZE PCT TOK_IN < <(
+IFS=$'\t' read -r MODEL EFFORT VIM COST TOK_IN < <(
   echo "$input" | jq -r '[
     (.model.display_name // "unknown"),
     (.effort.level // "-"),
     (.vim.mode // "-"),
     (.cost.total_cost_usd // 0),
-    (.context_window.context_window_size // 0),
-    (.context_window.used_percentage // 0 | floor),
     (.context_window.total_input_tokens // 0)
   ] | @tsv'
 )
@@ -21,13 +19,22 @@ fmt_tokens() {
 }
 VIM_FMT=""
 [ "$VIM" != "-" ] && [ "$VIM" != "NORMAL" ] && VIM_FMT="${BOLD}-- ${VIM} --${RESET} | "
-LEFT="${VIM_FMT}${FG}${MODEL}${RESET} | ${FG}${EFFORT}${RESET} | ctx: $(fmt_tokens "$TOK_IN") / $(fmt_tokens "$CTX_SIZE") (${PCT}%) | ${FG}$(printf '$%.2f' "$COST")${RESET}"
+LEFT="${VIM_FMT}${FG}${MODEL}${RESET} | ${FG}${EFFORT}${RESET} | ctx: $(fmt_tokens "$TOK_IN") | ${FG}$(printf '$%.2f' "$COST")${RESET}"
 
-# Current dir, abbreviated like zsh's %(4~|.../%2~|%~), plus git branch
-CWD=$(echo "$input" | jq -r '.workspace.current_dir // .cwd // empty')
+# Project root (where the session started, stable across cd), abbreviated like
+# zsh's %(4~|.../%2~|%~). Branch comes from the current dir; worktree name from
+# worktree.name (Claude worktree session) or workspace.git_worktree (any linked worktree).
+IFS=$'\x1f' read -r ROOT CWD WT_NAME WT_BRANCH < <(
+  echo "$input" | jq -r '[
+    (.worktree.original_cwd // .workspace.project_dir // .cwd // .workspace.current_dir // ""),
+    (.workspace.current_dir // .cwd // ""),
+    (.worktree.name // .workspace.git_worktree // ""),
+    (.worktree.branch // "")
+  ] | join("\u001f")'
+)
 RIGHT=""
-if [ -n "$CWD" ]; then
-  P="$CWD"
+if [ -n "$ROOT" ]; then
+  P="$ROOT"
   case "$P" in
     "$HOME") P="~" ;;
     "$HOME"/*) P="~/${P#"$HOME"/}" ;;
@@ -39,9 +46,12 @@ if [ -n "$CWD" ]; then
   if [ "$N" -ge 4 ]; then
     P=".../${PARTS[$((N-2))]}/${PARTS[$((N-1))]}"
   fi
-  BRANCH=$(git -C "$CWD" branch --show-current 2>/dev/null)
-  [ -z "$BRANCH" ] && BRANCH=$(git -C "$CWD" rev-parse --short HEAD 2>/dev/null)
+  GIT_DIR_AT="${CWD:-$ROOT}"
+  BRANCH="$WT_BRANCH"
+  [ -z "$BRANCH" ] && BRANCH=$(git -C "$GIT_DIR_AT" branch --show-current 2>/dev/null)
+  [ -z "$BRANCH" ] && BRANCH=$(git -C "$GIT_DIR_AT" rev-parse --short HEAD 2>/dev/null)
   RIGHT="${P}"
+  [ -n "$WT_NAME" ] && RIGHT="${RIGHT} [wt:${WT_NAME}]"
   [ -n "$BRANCH" ] && RIGHT="${RIGHT} (${BRANCH})"
 fi
 
