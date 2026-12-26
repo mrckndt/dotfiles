@@ -8,7 +8,7 @@
   (`readlink -f`).
 - The only standing exception: you may list and read skill and plugin files, including files a skill references,
   in these directories (a path counts if its literal or resolved path is under one of them):
-  - Shared (agentskills.io): `~/.agents/skills/`
+  - Shared: `~/.agents/skills/` (agentskills.io), `~/Code/skills/skills`
   - Claude Code: `~/.claude/skills/`, `~/.claude/plugins/`
   - OpenCode: `~/.config/opencode/skills/`
   - Grok Build (formerly Cursor): `~/.cursor/skills/`, `~/.grok/skills/`
