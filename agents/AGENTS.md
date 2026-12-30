@@ -7,7 +7,8 @@
   guess paths. Before accessing any path with `..`, `~`, `$VAR`, an absolute path, or a possible symlink, resolve it
   (`readlink -f`).
 - Standing exception: you may list and read skill and plugin files, including files a skill references,
-  in these directories (a path counts if its literal or resolved path is under one of them):
+  in these directories (a path counts if its literal or resolved path is under one of them); you may also
+  write to `~/.agents/skills/`:
   - Shared: `~/.agents/skills/` (agentskills.io), `~/Code/skills/skills`
   - Claude Code: `~/.claude/skills/`, `~/.claude/plugins/`
   - OpenCode: `~/.config/opencode/skills/`
